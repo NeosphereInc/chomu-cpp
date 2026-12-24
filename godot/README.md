@@ -2,6 +2,10 @@
 
 An add-on for Godot 4.3 and later, built on the C++ SDK in `../src`. A `Chomu` node holds your project key, lists rooms, and creates and joins them. Each room is a `ChomuRoom` with signals. The add-on gets the player token, the tickets and the connections by itself. It runs on Macs and on 64-bit Windows.
 
+## Install
+
+Unzip the [download](https://github.com/NeosphereInc/chomu-cpp/releases/latest/download/chomu-godot.zip) into your game's folder and open the game in Godot. To build the add-on yourself, see the next section.
+
 ## Build
 
 You need Godot, clang, and static libraries of ngtcp2 (with its OpenSSL part) and OpenSSL. `build.sh` looks for them where Homebrew puts `libngtcp2` and `openssl@4`. libcurl comes with macOS.

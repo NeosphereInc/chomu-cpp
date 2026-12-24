@@ -4,12 +4,12 @@
 
 Use the C++ SDK to list, create and join rooms from a native game. Chomu relays each message to the other players in the room, whether they use this SDK or the [JavaScript SDK](https://github.com/NeosphereInc/chomu-js). Your game decides what the message means.
 
-For Godot, use the [Chomu add-on](godot/README.md), which is built on this SDK.
+For Godot, use the [Chomu add-on](godot/README.md), which is built on this SDK. The [download](https://github.com/NeosphereInc/chomu-cpp/releases/latest/download/chomu-godot.zip) is ready to use on Macs and Windows.
 
 ## Links
 
 - [Home page](https://chomu.ai/home/): sign in, create a project and copy its key.
-- [Demo](https://chomu.ai/home/demo/): two players in one room, in two browsers.
+- [Demo](https://chomu.ai/home/demo/): Tugshot, an online arena game made with Godot. It runs in the browser.
 - [Quickstart](https://chomu.ai/home/quickstart/): your first room, in JavaScript.
 - [llms.txt](https://chomu.ai/llms.txt): a guide to every Chomu page, for AI agents.
 - [skill.md](https://chomu.ai/skill.md): teaches a coding agent to add Chomu to a game, in JavaScript.
