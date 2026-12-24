@@ -93,7 +93,8 @@ jobs:
         shell: bash
         run: |
           sh test/fetch.sh ngtcp2 openssl Godot
-          unzip -q Godot_*.zip -d godot-bin
+          mkdir godot-bin
+          "$SYSTEMROOT/System32/tar.exe" -xf Godot_*.zip -C godot-bin
 
       - name: Build the download
         shell: pwsh
