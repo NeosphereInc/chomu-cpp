@@ -4,20 +4,21 @@
 # later, and needs nothing but macOS itself.
 #   GODOT=/path/to/Godot godot/release-mac.sh ngtcp2-1.27.0.tar.xz openssl-4.1.1.tar.gz chomu-godot-mac.zip
 # The two archives are the sources of ngtcp2 and OpenSSL, as their projects
-# publish them. With SIGN_IDENTITY, the library is signed with that identity.
+# publish them. sources.txt has their checksums. With SIGN_IDENTITY, the library
+# is signed with that identity. With WINDOWS_DLL, the library that
+# release-windows.ps1 made goes in too, for one download for both systems.
 # This script does not notarize.
 set -eu
-NGTCP2_SHA256=47a45831928b84f6829834326820b25ecc5728a4971dd1b0cbd7dd4aed99c4d7
-OPENSSL_SHA256=cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62
 MACOS=11.0
 
-check() {
-  [ "$(shasum -a 256 <"$1" | cut -d' ' -f1)" = "$2" ] || { echo "$1 is not the expected archive" >&2; exit 1; }
-}
-check "$1" $NGTCP2_SHA256
-check "$2" $OPENSSL_SHA256
-
 source=$(cd "$(dirname "$0")" && pwd)
+check() {
+  [ "$(shasum -a 256 <"$1" | cut -d' ' -f1)" = "$(grep " $2-" "$source/sources.txt" | cut -d' ' -f1)" ] ||
+    { echo "$1 is not the expected archive" >&2; exit 1; }
+}
+check "$1" ngtcp2
+check "$2" openssl
+
 ngtcp2=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 openssl=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 work=$(mktemp -d)
@@ -70,6 +71,9 @@ addon="$work/zip/addons/chomu"
 NGTCP2="$work/both" OPENSSL="$work/both" ARCHS="arm64 x86_64" MACOS=$MACOS "$source/build.sh" "$addon"
 if [ -n "${SIGN_IDENTITY:-}" ]; then
   codesign --sign "$SIGN_IDENTITY" --timestamp --options runtime "$addon/libchomu_godot.macos.dylib"
+fi
+if [ -n "${WINDOWS_DLL:-}" ]; then
+  cp "$WINDOWS_DLL" "$addon/libchomu_godot.windows.x86_64.dll"
 fi
 mkdir "$addon/licenses"
 cp "$source/README-download.md" "$addon/README.md"

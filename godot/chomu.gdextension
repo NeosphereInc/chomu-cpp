@@ -6,3 +6,4 @@ compatibility_minimum = "4.3"
 [libraries]
 
 macos = "res://addons/chomu/libchomu_godot.macos.dylib"
+windows.x86_64 = "res://addons/chomu/libchomu_godot.windows.x86_64.dll"

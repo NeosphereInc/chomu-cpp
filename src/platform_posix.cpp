@@ -1,5 +1,6 @@
 // The clock, random bytes, time zone and UDP socket on macOS, iOS, Linux and
 // Android.
+#ifndef _WIN32
 #include <fcntl.h>
 #include <netdb.h>
 #include <sys/random.h>
@@ -47,7 +48,7 @@ std::string time_zone() {
 }
 
 UdpSocket::~UdpSocket() {
-  if (socket_ >= 0) ::close(socket_);
+  if (socket_ >= 0) ::close(static_cast<int>(socket_));
 }
 
 bool UdpSocket::connect(const std::string& host, const std::string& port) {
@@ -79,11 +80,12 @@ bool UdpSocket::connect(const std::string& host, const std::string& port) {
   return connected;
 }
 
-void UdpSocket::send(ByteView packet) { ::send(socket_, packet.data, packet.size, 0); }
+void UdpSocket::send(ByteView packet) { ::send(static_cast<int>(socket_), packet.data, packet.size, 0); }
 
 size_t UdpSocket::receive(uint8_t* buffer, size_t size) {
-  ssize_t received = ::recv(socket_, buffer, size, 0);
+  ssize_t received = ::recv(static_cast<int>(socket_), buffer, size, 0);
   return received > 0 ? static_cast<size_t>(received) : 0;
 }
 
 }  // namespace chomu
+#endif

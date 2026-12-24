@@ -155,8 +155,8 @@ void a_refusal_becomes_an_outcome() {
   assert(refused(game, 403, detail("This game is unavailable. Check the game link or try again later.")).message() ==
          std::string("This game is unavailable. Check the game link or try again later."));
 
-  Room large = refused(game, 422, detail("A room in this game can have at most 12 players."));
-  assert(large.state() == State::Failed && large.message() == std::string("A room in this game can have at most 12 players."));
+  Room large = refused(game, 422, detail("This room is larger than this game allows."));
+  assert(large.state() == State::Failed && large.message() == std::string("This room is larger than this game allows."));
   Room busy = refused(game, 503, detail("Unable to connect to this game. Try again later."));
   assert(busy.state() == State::Failed && busy.message() == std::string("Unable to connect to this game. Try again later."));
   assert(refused(game, 429, detail("Too many new players. Try again later.")).message() ==
@@ -176,8 +176,8 @@ void other_text_from_the_api_is_not_shown() {
       {500, detail(secret)},
       {503, detail(secret)},
       {403, detail("Only a Chomu account may own projects")},
-      {422, detail("A room in this game can have at most 12 players. " + std::string(secret))},
-      {422, detail("A room in this game can have at most  players.")},
+      {422, detail("This room is larger than this game allows. " + std::string(secret))},
+      {422, detail("A room in this game can have at most 12 players.")},
       {422, R"({"detail":[{"msg":"Traceback"}]})"},
       {404, detail("This room is unavailable. Create or join another room. ")},
       {400, detail("This game is unavailable. Check the game link or try again later.")},

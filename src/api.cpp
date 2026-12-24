@@ -10,17 +10,6 @@ constexpr std::string_view kGameUnavailable = "This game is unavailable. Check t
 constexpr std::string_view kRoomUnavailable = "This room is unavailable. Create or join another room.";
 constexpr std::string_view kInvalid = "Invalid response from Chomu.";
 
-/// "A room in this game can have at most 8 players.", with any number.
-bool is_room_size(std::string_view detail) {
-  constexpr std::string_view start = "A room in this game can have at most ", end = " players.";
-  if (detail.size() <= start.size() + end.size() || detail.substr(0, start.size()) != start ||
-      detail.substr(detail.size() - end.size()) != end) {
-    return false;
-  }
-  std::string_view number = detail.substr(start.size(), detail.size() - start.size() - end.size());
-  return std::all_of(number.begin(), number.end(), [](char digit) { return digit >= '0' && digit <= '9'; });
-}
-
 /// True for the sentences the API writes for players. A game may show these.
 /// Any other text of a refusal stays out of the SDK's answers.
 bool is_public(int status, std::string_view detail) {
@@ -30,7 +19,7 @@ bool is_public(int status, std::string_view detail) {
     case 404:
       return detail == kRoomUnavailable || detail == kGameUnavailable;
     case 422:
-      return is_room_size(detail);
+      return detail == "This room is larger than this game allows.";
     case 429:
       return detail == "Too many new players. Try again later." ||
              detail == "Too many wrong codes. Try again in a minute.";

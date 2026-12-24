@@ -30,6 +30,12 @@ The SDK needs [ngtcp2](https://github.com/ngtcp2/ngtcp2) with its OpenSSL part, 
 brew install libngtcp2 openssl@4
 ```
 
+On Windows, the SDK uses WinHTTP, which is part of Windows, in place of libcurl. [`godot/release-windows.ps1`](godot/release-windows.ps1) builds ngtcp2 and OpenSSL as static libraries from their source archives, into a folder of your choice. The top of the script says what it needs.
+
+```bat
+powershell -File godot\release-windows.ps1 ngtcp2-1.27.0.tar.xz openssl-4.1.1.tar.gz -Libraries libraries
+```
+
 ### 3. Create or join a room, send and receive
 
 Save this as `game.cpp` in this folder, with your project key.
@@ -86,6 +92,15 @@ clang++ -std=c++17 -O2 -I "$NGTCP2/include" -I "$OPENSSL/include" game.cpp src/*
   -L "$NGTCP2/lib" -L "$OPENSSL/lib" -lngtcp2_crypto_ossl -lngtcp2 -lssl -lcrypto -lcurl -o game
 ./game
 ./game ROOM_ID
+```
+
+On Windows, in the x64 Native Tools Command Prompt of Visual Studio 2022. [`msvc.rsp`](msvc.rsp) has the compiler options that the SDK is built and tested with:
+
+```bat
+cl @msvc.rsp /O2 /Ilibraries\include game.cpp src\*.cpp /link /LIBPATH:libraries\lib ngtcp2.lib libssl.lib libcrypto.lib ^
+  ws2_32.lib winhttp.lib bcrypt.lib crypt32.lib advapi32.lib user32.lib gdi32.lib
+game
+game ROOM_ID
 ```
 
 - A room starts as `State::Joining` and gets its ticket and connection by itself. Call `poll` every frame: the room drops a player it has not heard from for 10 seconds.
@@ -181,6 +196,8 @@ done
 clang++ -std=c++17 -I "$NGTCP2/include" test/client_test.cpp src/client.cpp src/api.cpp src/json.cpp src/messages.cpp \
   -o /tmp/chomu_client && /tmp/chomu_client
 ```
+
+[`.github/workflows/test.yml`](.github/workflows/test.yml) runs these tests on macOS and on Windows. [`test/live.cpp`](test/live.cpp) is a live test with three players in one room.
 
 ## License
 

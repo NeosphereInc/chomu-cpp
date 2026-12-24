@@ -1,0 +1,157 @@
+# On every push: the unit tests, on macOS and Windows.
+# By hand, with a project key: also the Windows download of the Godot add-on,
+# and a live test of it.
+name: Test
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      project_key:
+        description: The project key for the live test on Windows
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The tests need only ngtcp2's headers, and no version number in them.
+      - name: Get the ngtcp2 headers
+        shell: bash
+        run: |
+          sh test/fetch.sh ngtcp2
+          mkdir ngtcp2
+          tar -xf ngtcp2-*.tar.xz -C ngtcp2 --strip-components 1
+          sed -e 's/@PACKAGE_VERSION@/0/' -e 's/@PACKAGE_VERSION_NUM@/0/' \
+            ngtcp2/lib/includes/ngtcp2/version.h.in > ngtcp2/lib/includes/ngtcp2/version.h
+
+      - name: Run the tests on macOS
+        if: runner.os == 'macOS'
+        run: |
+          flags="-std=c++17 -Wall -Wextra -Wpedantic -Werror -fno-exceptions -fno-rtti"
+          flags="$flags -fsanitize=undefined -fno-sanitize-recover=all"
+          flags="$flags -isystem ngtcp2/lib/includes -isystem ngtcp2/crypto/includes"
+          for test in json messages webtransport; do
+            clang++ $flags "test/${test}_test.cpp" "src/$test.cpp" -o "$test"
+            "./$test"
+          done
+          clang++ $flags test/client_test.cpp src/client.cpp src/api.cpp src/json.cpp src/messages.cpp -o client
+          ./client
+
+      - name: Find the compiler
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $studio = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          cmd /c "`"$studio\VC\Auxiliary\Build\vcvars64.bat`" >nul && set" |
+            Where-Object { $_ -match '^(PATH|INCLUDE|LIB|LIBPATH)=' } | Add-Content $env:GITHUB_ENV
+
+      - name: Run the tests on Windows
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          set headers=/Ingtcp2\lib\includes /Ingtcp2\crypto\includes
+          for %%t in (json messages webtransport) do (
+            cl @msvc.rsp %headers% test\%%t_test.cpp src\%%t.cpp /Fe:%%t_test.exe || exit /b 1
+            %%t_test.exe || exit /b 1
+          )
+          cl @msvc.rsp %headers% test\client_test.cpp src\client.cpp src\api.cpp src\json.cpp src\messages.cpp /Fe:client_test.exe || exit /b 1
+          client_test.exe || exit /b 1
+
+  windows:
+    name: Windows download and live test
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find the compiler
+        shell: pwsh
+        run: |
+          $studio = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          cmd /c "`"$studio\VC\Auxiliary\Build\vcvars64.bat`" >nul && set" |
+            Where-Object { $_ -match '^(PATH|INCLUDE|LIB|LIBPATH)=' } | Add-Content $env:GITHUB_ENV
+
+      - name: Get the sources and Godot
+        shell: bash
+        run: |
+          sh test/fetch.sh ngtcp2 openssl Godot
+          unzip -q Godot_*.zip -d godot-bin
+
+      - name: Build the download
+        shell: pwsh
+        run: |
+          ./godot/release-windows.ps1 (Get-Item ngtcp2-*.tar.xz).FullName (Get-Item openssl-*.tar.gz).FullName `
+            -Godot (Get-Item godot-bin\*win64.exe).FullName -Zip chomu-godot-windows.zip -Libraries libraries
+
+      # The library may need Windows itself and nothing more.
+      - name: Check the library
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory game\.godot | Out-Null
+          tar -xf chomu-godot-windows.zip -C game
+          $library = 'game\addons\chomu\libchomu_godot.windows.x86_64.dll'
+          $needs = (dumpbin /nologo /dependents $library | Select-String '\.dll\s*$').Line
+          $needs
+          dumpbin /nologo /exports $library | Select-String 'chomu_godot_init'
+          if ($needs -match 'vcruntime|msvcp|ucrtbase|api-ms-win-crt|libssl|libcrypto|ngtcp2') {
+            throw 'The library needs more than Windows itself.'
+          }
+
+      - name: Upload the download
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: chomu-godot-windows.zip
+          archive: false
+          if-no-files-found: error
+
+      # A project key is public. It stays out of this log all the same.
+      - name: Read the project key
+        shell: pwsh
+        run: |
+          $key = (Get-Content $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json).inputs.project_key
+          if ($key -notmatch '^[A-Za-z0-9_-]+$') { throw 'That is not a project key.' }
+          "::add-mask::$key"
+          "CHOMU_PROJECT_KEY=$key" | Add-Content $env:GITHUB_ENV
+
+      - name: Build the C++ players
+        shell: cmd
+        run: >
+          cl @msvc.rsp /O2 /Ilibraries\include test\live.cpp src\*.cpp /Fe:live.exe
+          /link /LIBPATH:libraries\lib ngtcp2.lib libssl.lib libcrypto.lib
+          ws2_32.lib winhttp.lib bcrypt.lib crypt32.lib advapi32.lib user32.lib gdi32.lib
+
+      # Two C++ players and one Godot player in one room.
+      - name: Run the live test
+        shell: bash
+        run: |
+          cp test/live.gd game/
+          echo 'config_version=5' > game/project.godot
+          echo 'res://addons/chomu/chomu.gdextension' > game/.godot/extension_list.cfg
+          ./live.exe room-code.txt &
+          for second in $(seq 60); do
+            [ -s room-code.txt ] && break
+            sleep 1
+          done
+          godot=0
+          CHOMU_ROOM_CODE=$(cat room-code.txt) godot-bin/*win64_console.exe --headless --path game --script res://live.gd || godot=$?
+          players=0
+          wait $! || players=$?
+          [ "$godot" = 0 ] && [ "$players" = 0 ]

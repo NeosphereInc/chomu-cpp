@@ -1,0 +1,2 @@
+# Scripts and lists that a shell reads keep their line ends on Windows too.
+* text=auto eol=lf

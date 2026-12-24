@@ -1,7 +1,14 @@
 // What the SDK needs from the operating system, the TLS library and the HTTP
 // library. To port the SDK, replace `platform_posix.cpp`, `tls_openssl.cpp`
-// and `http_curl.cpp`.
+// and `http_curl.cpp`, as `platform_windows.cpp` and `http_windows.cpp` do
+// for Windows.
 #pragma once
+
+// On Windows, ngtcp2 includes the system's headers. This keeps their `min` and
+// `max` macros out of the SDK.
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 
 #include <ngtcp2/ngtcp2.h>
 #include <ngtcp2/ngtcp2_crypto.h>
@@ -75,7 +82,8 @@ class UdpSocket {
   const ngtcp2_path& path() const { return path_.path; }
 
  private:
-  int socket_ = -1;
+  /// The system's handle for the socket.
+  intptr_t socket_ = -1;
   ngtcp2_path_storage path_{};
 };
 

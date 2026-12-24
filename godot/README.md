@@ -17,6 +17,12 @@ The library needs nothing else at run time. It runs on Macs with the processor a
 
 `release-mac.sh` makes the ready-made download instead: a zip with `addons/chomu` for Apple silicon and Intel, macOS 11 and later. It builds ngtcp2 and OpenSSL from their source archives, so it needs nothing from Homebrew.
 
+On Windows, `release-windows.ps1` does the same with Visual Studio 2022, for 64-bit Windows 10 and 11. The top of the script says what it needs. Unzip its zip into the game's folder.
+
+```bat
+powershell -File godot\release-windows.ps1 ngtcp2-1.27.0.tar.xz openssl-4.1.1.tar.gz -Godot C:\path\to\Godot.exe -Zip chomu-godot-windows.zip
+```
+
 The built library contains ngtcp2 (MIT license) and OpenSSL (Apache 2.0 license). A game that ships it must include their notices.
 
 ## Use

@@ -1,5 +1,5 @@
-// HTTP requests with libcurl, which macOS, iOS, Linux and Android have. On
-// Xbox, XCurl has the same interface.
+// HTTP requests with libcurl, which macOS, iOS, Linux and Android have.
+#ifndef _WIN32
 #include <curl/curl.h>
 
 #include "platform.hpp"
@@ -101,3 +101,4 @@ const std::string& HttpRequest::body() const { return transfer_->body; }
 const char* HttpRequest::failure() const { return transfer_->failure; }
 
 }  // namespace chomu
+#endif
