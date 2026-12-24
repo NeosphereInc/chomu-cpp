@@ -1,0 +1,8 @@
+[configuration]
+
+entry_symbol = "chomu_godot_init"
+compatibility_minimum = "4.3"
+
+[libraries]
+
+macos = "res://addons/chomu/libchomu_godot.macos.dylib"
