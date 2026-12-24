@@ -16,7 +16,7 @@ For Godot, use the [Chomu add-on](godot/README.md), which is built on this SDK.
 
 ## Start
 
-It is written in C++17 and tested on Macs with Apple silicon. Windows support is in progress. Other systems are not supported yet.
+It is written in C++17 for Macs and 64-bit Windows, and tested on Apple silicon and Windows Server 2025. Other systems are not supported yet.
 
 ### 1. Get a project key
 

@@ -1,6 +1,6 @@
 # Chomu for Godot
 
-An add-on for Godot 4.3 and later, built on the C++ SDK in `../src`. A `Chomu` node holds your project key, lists rooms, and creates and joins them. Each room is a `ChomuRoom` with signals. The add-on gets the player token, the tickets and the connections by itself. For now it runs on Macs. Windows support is in progress.
+An add-on for Godot 4.3 and later, built on the C++ SDK in `../src`. A `Chomu` node holds your project key, lists rooms, and creates and joins them. Each room is a `ChomuRoom` with signals. The add-on gets the player token, the tickets and the connections by itself. It runs on Macs and on 64-bit Windows.
 
 ## Build
 

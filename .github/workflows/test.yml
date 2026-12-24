@@ -128,7 +128,7 @@ jobs:
         shell: pwsh
         run: |
           $key = (Get-Content $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json).inputs.project_key
-          if ($key -notmatch '^[A-Za-z0-9_-]+$') { throw 'That is not a project key.' }
+          if ($key -notmatch '^[A-Za-z0-9_-]+\z') { throw 'That is not a project key.' }
           "::add-mask::$key"
           "CHOMU_PROJECT_KEY=$key" | Add-Content $env:GITHUB_ENV
 

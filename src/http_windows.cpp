@@ -173,6 +173,8 @@ struct HttpRequest::Transfer {
 HttpRequest::HttpRequest(const std::string& url, const std::vector<std::string>& headers, const std::string& body)
     : transfer_(new Transfer) {
   transfer_->answer->sent = body;
+  // An error of an earlier call must not be named as the reason.
+  SetLastError(0);
   // Until the request is sent, no thread of WinHTTP writes the answer.
   if (!transfer_->start(url, headers)) transfer_->answer->fail("the request could not start", GetLastError());
 }

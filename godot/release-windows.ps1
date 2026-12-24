@@ -6,7 +6,7 @@
 # publish them. sources.txt has their checksums. Godot is 4.3 or later.
 #
 # Run it in the "x64 Native Tools Command Prompt" of Visual Studio 2022, with
-# Perl on the PATH. With NASM on the PATH too, OpenSSL uses its assembly code.
+# Perl on the PATH. NASM on the PATH gives OpenSSL its assembly code. The zip needs it.
 # It needs a tar that reads .xz files, which Windows 11 has.
 #
 # With -Libraries, the static libraries and their headers stay in that folder,
@@ -57,6 +57,7 @@ try {
   Push-Location "$work\openssl"
   $assembly = @()
   if (-not (Get-Command nasm -ErrorAction SilentlyContinue)) {
+    if ($Zip) { throw 'The download needs NASM on the PATH, for the fast and safe encryption code of OpenSSL.' }
     Write-Host 'NASM is not on the PATH, so OpenSSL is built without its assembly code.'
     $assembly = @('no-asm')
   }
